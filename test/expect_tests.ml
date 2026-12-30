@@ -90,3 +90,23 @@ let%expect_test "mean of V before any card is seen, and after three" =
   printf "%.6f %.6f\n" (Deck.mean_given_seen [||]) (Deck.mean_given_seen [| 10; 10; 10 |]);
   [%expect {| 44.000000 55.675676 |}]
 ;;
+
+(* [a] buys when its hand sum is above 15 and sells otherwise; [b] always
+   quotes 38/42 and passes. Hand 0 sums to 27, hand 1 to 6, V = 44.
+   Game 1: [a] holds hand 0 and buys 5 at 42 (+10).
+   Game 2: [a] holds hand 1 and sells 5 at 38 (-30). Total -20. If the
+   second game did not swap seats, [a] would buy again and score +20. *)
+let%expect_test "play_swapped gives each agent both hands" =
+  let deal = Deck.of_cards [| 10; 9; 8; 1; 2; 3; 5; 6 |] in
+  let a : Game.agent =
+    { name = "a"
+    ; quote = (fun _ -> { Game.bid = 40; ask = 44 })
+    ; respond =
+        (fun v _ ->
+          if Array.sum (module Int) v.cards ~f:Fn.id > 15 then Game.Buy else Game.Sell)
+    }
+  in
+  let b = scripted "b" ~bid:38 ~ask:42 ~response:Game.Pass in
+  printf "%d\n" (Game.play_swapped deal a b);
+  [%expect {| -20 |}]
+;;

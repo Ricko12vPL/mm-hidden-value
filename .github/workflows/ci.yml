@@ -17,7 +17,7 @@ jobs:
         with:
           ocaml-compiler: 5.4.1
       - name: Install
-        run: opam install . --deps-only --with-test -y
+        run: opam install . --deps-only --with-test --locked -y
       - name: Tests
         run: opam exec -- dune runtest --force
       - name: Prediction matches PROTOCOL.md

@@ -2,10 +2,11 @@
 
 OPAM_EXEC := opam exec --switch=. --
 
-# Local opam switch in _opam/ with the versions pinned in dune-project.
+# Local opam switch in _opam/ with every package version taken from
+# mm_hidden_value.opam.locked.
 setup:
-	opam switch create . ocaml-base-compiler.5.4.1 --no-install -y || true
-	opam install . --deps-only --with-test -y --switch=.
+	test -d _opam || opam switch create . ocaml-base-compiler.5.4.1 --no-install -y
+	opam install . --deps-only --with-test --locked -y --switch=.
 
 test:
 	$(OPAM_EXEC) dune runtest --force
