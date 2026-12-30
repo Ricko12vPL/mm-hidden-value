@@ -138,7 +138,7 @@ let%expect_test "sealed set and final seeds refuse to run without UNSEAL=1" =
     | _ -> printf "%s: ran\n" name
   in
   attempt "agents" (fun () -> ignore (Tournament.sealed_agents () : Game.agent list));
-  attempt "seeds" (fun () -> ignore (Tournament.final_seeds 3 : int list));
+  attempt "seeds" (fun () -> ignore (Tournament.final_seeds () : int list));
   [%expect {|
     agents: the sealed agent set is sealed: set UNSEAL=1 only for the final tournament
     seeds: the final-tournament seed range is sealed: set UNSEAL=1 only for the final tournament
@@ -179,5 +179,38 @@ let%expect_test "play_pair is antisymmetric and the same on any number of domain
   [%expect {|
     antisymmetric true, trades equal true
     score of B on 40 tuning seeds is finite: true
+    |}]
+;;
+
+(* Section 9, item 2: sealed agents may be checked on hand-made views
+   only. Every quote must be a legal width and every response defined. *)
+let%expect_test "sealed agents quote legal widths on hand-made views" =
+  let views =
+    List.concat_map
+      [ [| 1; 1; 2 |]; [| 5; 6; 5 |]; [| 10; 10; 9 |] ]
+      ~f:(fun cards ->
+        List.map [ 0; 5; 9 ] ~f:(fun round ->
+          view
+            ~round
+            ~positions:[| round - 4; 4 - round |]
+            ~history:[ trade ~maker:1 ~bid:50 ~ask:54 Pass; trade ~maker:0 ~bid:40 ~ask:44 Sell ]
+            cards))
+  in
+  List.iter (Agents.sealed_definitions ()) ~f:(fun a ->
+    let quotes = List.map views ~f:a.quote in
+    let responses = List.map views ~f:(fun v -> a.respond v { bid = 43; ask = 45 }) in
+    printf
+      "%s legal %b responses %d\n"
+      a.name
+      (List.for_all quotes ~f:Game.valid_quote)
+      (List.length responses));
+  [%expect {|
+    T1 legal true responses 9
+    T2 legal true responses 9
+    T3 legal true responses 9
+    T4 legal true responses 9
+    T5 legal true responses 9
+    T6 legal true responses 9
+    T7 legal true responses 9
     |}]
 ;;

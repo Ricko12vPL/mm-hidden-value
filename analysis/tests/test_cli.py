@@ -31,10 +31,34 @@ def test_final_reports_the_four_hypotheses(tmp_path: Path, monkeypatch: pytest.M
         rows += [f"{a},{b},{s},{int(rng.integers(-5, 6)) + shift},1" for s in range(300)]
     (tmp_path / "tournament.csv").write_text(HEADER + "\n".join(rows) + "\n")
     monkeypatch.setattr(cli, "RESULTS", tmp_path)
+    monkeypatch.setattr(cli, "RUNS", tmp_path)
     cli.run_final()
     out = json.loads((tmp_path / "report.json").read_text())
-    assert [c["name"][:2] for c in out] == ["H1", "H2", "H3", "H4"]
-    assert out[0]["claimed"] is True
+    assert [c["name"][:2] for c in out["comparisons"]] == ["H1", "H2", "H3", "H4"]
+    assert out["comparisons"][0]["claimed"] is True
+    assert len(out["pairs"]) == len(pairs)
+    assert "| H1 B vs F | 300 |" in (tmp_path / "report.md").read_text()
+
+
+def test_final_refuses_without_sealed_agents(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rows = [f"{a},{b},1,1,1" for a, b in [("B", "F"), ("B", "S"), ("BI", "B")]]
+    (tmp_path / "tournament.csv").write_text(HEADER + "\n".join(rows) + "\n")
+    monkeypatch.setattr(cli, "RESULTS", tmp_path)
+    monkeypatch.setattr(cli, "RUNS", tmp_path)
+    with pytest.raises(ValueError, match="H1-H4"):
+        cli.run_final()
+
+
+def test_pair_with_no_trades_has_no_ci(tmp_path: Path) -> None:
+    from mm_analysis import report
+
+    src = tmp_path / "t.csv"
+    src.write_text(HEADER + "S,T3,1,0,0\nS,T3,2,0,0\nB,F,1,2,1\nB,F,2,4,1\n")
+    rows = report.pair_rows(tournament.load(src))
+    assert rows[0]["note"] == "no trades" and rows[0]["ci"] is None
+    assert rows[1]["mean"] == 3.0
 
 
 def test_gm_summaries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -111,11 +111,17 @@ let pilot () =
     (round_robin (development_agents ()) Tournament.pilot_seeds)
 ;;
 
-(* Final tournament: needs UNSEAL=1 and the N recorded in PROTOCOL.md. *)
-let final n =
-  let seeds = Tournament.final_seeds n in
+(* Final tournament: needs UNSEAL=1, runs once. The per-deal file (about
+   70 MB) goes to runs/ and is not committed; its SHA-256 goes into the
+   report (PROTOCOL.md section 9, item 15). *)
+let final_path = "runs/tournament.csv"
+
+let final () =
+  if Stdlib.Sys.file_exists final_path
+  then failwithf "%s exists: the final tournament runs once" final_path ();
+  let seeds = Tournament.final_seeds () in
   let agents = development_agents () @ Tournament.sealed_agents () in
-  write_csv "results/tournament.csv" ~header:outcome_header (round_robin agents seeds)
+  write_csv final_path ~header:outcome_header (round_robin agents seeds)
 ;;
 
 (* --- Glosten-Milgrom simulations ----------------------------------------- *)
@@ -163,8 +169,8 @@ let () =
   | [| _; "pilot" |] -> pilot ()
   | [| _; "gm-first" |] -> gm_first ()
   | [| _; "gm-sequential" |] -> gm_sequential ()
-  | [| _; "final"; n |] -> final (Int.of_string n)
+  | [| _; "final" |] -> final ()
   | _ ->
-    prerr_endline "usage: main (predict | tune | pilot | gm-first | gm-sequential | final N)";
+    prerr_endline "usage: main (predict | tune | pilot | gm-first | gm-sequential | final)";
     exit 2
 ;;

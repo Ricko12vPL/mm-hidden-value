@@ -3,12 +3,11 @@
 import argparse
 import csv
 import json
-from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
 
-from mm_analysis import gm, stats, tournament
+from mm_analysis import figures, gm, report, stats, tournament
 
 RESULTS = Path("results")
 RUNS = Path("runs")
@@ -61,6 +60,7 @@ def run_gm() -> None:
                     f"{s.mean_spread:.4f}",
                 ]
             )
+    figures.sequential(seq, RESULTS / "gm_sequential.png")
     print((RESULTS / "gm_first_trade.csv").read_text())
     print((RESULTS / "gm_sequential.csv").read_text())
 
@@ -76,18 +76,26 @@ def run_pilot() -> None:
 
 
 def run_final() -> None:
-    table = tournament.load(RESULTS / "tournament.csv")
-    comparisons = stats.compare(tournament.hypotheses(table))
-    out = [asdict(c) | {"claimed": c.claimed} for c in comparisons]
-    (RESULTS / "report.json").write_text(json.dumps(out, indent=2) + "\n")
-    print(json.dumps(out, indent=2))
+    """Report on the final tournament; needs all four hypotheses."""
+    source = RUNS / "tournament.csv"
+    if not tournament.has_sealed(tournament.load(source)):
+        raise ValueError("the final report needs H1-H4, including the sealed agents")
+    report.write(source, RESULTS)
+    print((RESULTS / "report.md").read_text())
+
+
+def run_rehearsal() -> None:
+    """The same report code on the pilot deals (H1-H3), before unsealing."""
+    report.write(RESULTS / "dev" / "pilot.csv", RESULTS / "dev" / "rehearsal")
+    print((RESULTS / "dev" / "rehearsal" / "report.md").read_text())
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("step", choices=["gm", "pilot", "final"])
+    parser.add_argument("step", choices=["gm", "pilot", "rehearsal", "final"])
     step = parser.parse_args().step
-    {"gm": run_gm, "pilot": run_pilot, "final": run_final}[step]()
+    steps = {"gm": run_gm, "pilot": run_pilot, "rehearsal": run_rehearsal, "final": run_final}
+    steps[step]()
 
 
 if __name__ == "__main__":

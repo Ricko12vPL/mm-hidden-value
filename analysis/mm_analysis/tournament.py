@@ -56,11 +56,18 @@ def unseen_difference(table: Table) -> NDArray[np.float64]:
     )
 
 
+def has_sealed(table: Table) -> bool:
+    return any(t in pair for pair in table for t in SEALED)
+
+
 def hypotheses(table: Table) -> dict[str, NDArray[np.float64]]:
-    """The pre-registered family H1-H4."""
-    return {
+    """The pre-registered family H1-H4. Without sealed agents (the pilot
+    rehearsal) H4 cannot be formed and the family is H1-H3."""
+    family = {
         "H1 B vs F": values(table, "B", "F"),
         "H2 B vs S": values(table, "B", "S"),
         "H3 BI vs B": values(table, "BI", "B"),
-        "H4 B minus F against T1-T7": unseen_difference(table),
     }
+    if has_sealed(table):
+        family["H4 B minus F against T1-T7"] = unseen_difference(table)
+    return family

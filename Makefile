@@ -37,6 +37,7 @@ tune:
 pilot:
 	$(MAIN) pilot
 	uv run python -m mm_analysis.cli pilot
+	uv run python -m mm_analysis.cli rehearsal
 
 # Glosten-Milgrom simulations and their summary (section 3).
 gm:
@@ -44,9 +45,9 @@ gm:
 	$(MAIN) gm-sequential
 	uv run python -m mm_analysis.cli gm
 
-# Final tournament: sealed. Needs UNSEAL=1 and N from PROTOCOL.md section 9.
+# Final tournament: sealed, runs once, N = 50,000 (PROTOCOL.md section 9).
 tournament:
-	@test "$(UNSEAL)" = "1" || (echo "sealed: run as UNSEAL=1 make tournament N=..." && exit 1)
-	UNSEAL=1 $(MAIN) final $(N)
+	@test "$(UNSEAL)" = "1" || (echo "sealed: run as UNSEAL=1 make tournament" && exit 1)
+	UNSEAL=1 $(MAIN) final
 report:
 	uv run python -m mm_analysis.cli final

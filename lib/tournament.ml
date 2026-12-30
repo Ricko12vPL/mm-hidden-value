@@ -5,6 +5,9 @@ let tuning_seeds = List.range 0 20_000
 let pilot_seeds = List.range 500_000 502_000
 let final_seed_base = 1_000_000_000
 
+(* N from the pilot, PROTOCOL.md section 9, item 12. *)
+let final_deals = 50_000
+
 (* Final-tournament seeds and sealed agents need UNSEAL=1 (section 5). *)
 let unsealed () = Option.equal String.equal (Sys.getenv "UNSEAL") (Some "1")
 
@@ -13,9 +16,9 @@ let require_unsealed what =
   then failwithf "%s is sealed: set UNSEAL=1 only for the final tournament" what ()
 ;;
 
-let final_seeds n =
+let final_seeds () =
   require_unsealed "the final-tournament seed range";
-  List.init n ~f:(fun i -> final_seed_base + i)
+  List.init final_deals ~f:(fun i -> final_seed_base + i)
 ;;
 
 let sealed_agents () =

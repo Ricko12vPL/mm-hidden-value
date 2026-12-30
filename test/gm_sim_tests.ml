@@ -103,3 +103,49 @@ let%expect_test "update: an impossible response has no posterior" =
     43:0.3500 45:0.6500
     |}]
 ;;
+
+(* Exact check of the sequential simulation, no sampling: walk every
+   history the tree can reach, with the posterior at each node. The
+   updating maker's expected P&L at every node (so in every round) is zero;
+   the static maker's expected P&L per round is the same in every round
+   (traders are drawn afresh and V does not change), namely its round-0
+   value, which is zero. *)
+let%expect_test "sequential: exact expected maker P&L per round" =
+  let alpha = 0.3 in
+  let rounds = Game.rounds in
+  let tree = Gm_sim.quote_tree ~alpha ~rounds in
+  let expected d ~ask ~bid =
+    List.sum (module Float) d ~f:(fun (v, p) ->
+      List.sum (module Float) [ Gm_sim.Buy; Sell; Pass ] ~f:(fun r ->
+        p
+        *. Gm_sim.likelihood ~alpha ~ask ~bid r v
+        *. Gm_sim.maker_pnl r ~value:v ~ask ~bid))
+  in
+  let worst = Array.create ~len:rounds 0. in
+  let nodes = ref 0 in
+  let rec walk history d depth =
+    incr nodes;
+    let ask, bid = Hashtbl.find_exn tree history in
+    worst.(depth) <- Float.max worst.(depth) (Float.abs (expected d ~ask ~bid));
+    if depth + 1 < rounds
+    then
+      List.iter [ Gm_sim.Buy; Sell; Pass ] ~f:(fun r ->
+        Option.iter (Gm_sim.update d ~alpha ~ask ~bid r) ~f:(fun next ->
+          walk (r :: history) next (depth + 1)))
+  in
+  let prior = Gm.deal_distribution () in
+  walk [] prior 0;
+  let static_ask, static_bid = Hashtbl.find_exn tree [] in
+  printf "nodes %d, tree entries %d\n" !nodes (Hashtbl.length tree);
+  printf
+    "updating maker: max |expected P&L| over nodes, rounds 0-9: %.1e\n"
+    (Array.fold worst ~init:0. ~f:Float.max);
+  printf
+    "static maker: expected P&L per round %.1e\n"
+    (expected prior ~ask:static_ask ~bid:static_bid);
+  [%expect {|
+    nodes 22132, tree entries 22132
+    updating maker: max |expected P&L| over nodes, rounds 0-9: 4.1e-14
+    static maker: expected P&L per round 2.3e-14
+    |}]
+;;
