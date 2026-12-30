@@ -84,3 +84,14 @@ def test_gm_summaries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert second[:2] == ["updating", "0"]
     assert float(second[2]) == 0.0
     assert float(second[5]) == 3.0
+
+
+def test_ranking_and_p_format(tmp_path: Path) -> None:
+    from mm_analysis import report
+
+    src = tmp_path / "t.csv"
+    src.write_text(HEADER + "A,B,1,4,1\nA,C,1,2,1\nB,C,1,-6,1\n")
+    # A: (4 + 2) / 2 = 3; B: (-4 - 6) / 2 = -5; C: (-2 + 6) / 2 = 2
+    assert report.ranking(tournament.load(src)) == [("A", 3.0), ("C", 2.0), ("B", -5.0)]
+    assert report.fmt_p(0.0) == "< 1e-300"
+    assert report.fmt_p(0.0123) == "0.012"

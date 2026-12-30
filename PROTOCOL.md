@@ -163,3 +163,7 @@ Reinforcement learning, equilibrium of the game, more than two players, real mar
 15. **Final-tournament output and N in code.** N = 50,000 is a constant in `lib/tournament.ml`; `make tournament` takes no N and refuses to run if `runs/tournament.csv` exists. The per-deal file (about 46 MB, estimated from the pilot at 17 bytes per row) is written to `runs/` and not committed; it is reproducible because all agents are deterministic, and its SHA-256 is recorded in `results/report.md` and `report.json`. Section 7's `results/tournament.csv` is replaced by this.
 16. **Report rehearsal.** The report code (`analysis/mm_analysis/report.py`: H1-H4 with Holm, every pair with a CI, "no trades" pairs without one) was run on the pilot deals (development seeds, H1-H3 only, `results/dev/rehearsal/`) before unsealing.
 
+### 2026-12-30, after the final tournament (run once, on the author's request, NOTES.md)
+
+17. **Presentation changes after the final run; no comparison, threshold or data changed.** p-values below the smallest double now print as "< 1e-300" instead of 0; a ranking of agents by mean P&L over all opponents was added to the report, labelled descriptive and not pre-registered; the README's worked example of adverse selection is a real game reproduced by an expect test. The final run took 47 minutes; per-deal file SHA-256 `d54cab364a871edc34dc46c8830447be101a9f15d246f4c2d25d1ada183e0151`.
+

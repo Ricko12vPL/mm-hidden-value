@@ -22,3 +22,14 @@ Claimed: Holm p < 0.05 and the 95% CI excludes 0.
 | B | BI | 2000 | 12755 | -5.881 | [-6.242, -5.533] |
 | B | S | 2000 | 7562 | -3.796 | [-4.059, -3.538] |
 | BI | S | 2000 | 8048 | -1.389 | [-1.645, -1.131] |
+
+## Ranking (descriptive, not pre-registered)
+
+Mean P&L per deal averaged over all opponents. No test or CI is attached.
+
+| Rank | Agent | Mean over opponents |
+|---|---|---|
+| 1 | S | 7.509 |
+| 2 | BI | 7.346 |
+| 3 | B | 2.244 |
+| 4 | F | -17.099 |

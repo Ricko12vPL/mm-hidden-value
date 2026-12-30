@@ -214,3 +214,38 @@ let%expect_test "sealed agents quote legal widths on hand-made views" =
     T7 legal true responses 9
     |}]
 ;;
+
+(* The worked example in the README: F holds 1, 2, 3; B (tuned) holds
+   10, 10, 9; the hidden cards are 7 and 7, so V = 49. F makes first. *)
+let%expect_test "worked example: F against tuned B" =
+  let deal = Deck.of_cards [| 1; 2; 3; 10; 10; 9; 7; 7 |] in
+  let b = Tuning.b_agent { width = 6; tau = 2.; sigma_q = 1. } in
+  let r = Game.play deal [| Agents.fixed (); b |] ~first_maker:0 in
+  List.iter r.trades ~f:(fun t ->
+    printf
+      "round %d %s quotes %d/%d, %s %s\n"
+      t.round
+      (if t.maker = 0 then "F" else "B")
+      t.quote.bid
+      t.quote.ask
+      (if t.maker = 0 then "B" else "F")
+      (match t.action, t.executed with
+       | Buy, true -> "buys"
+       | Sell, true -> "sells"
+       | Pass, _ -> "passes"
+       | _, false -> "is blocked by the limit"));
+  printf "V %d, F position %d, F P&L %d\n" r.value r.positions.(0) r.pnl.(0);
+  [%expect {|
+    round 0 F quotes 33/37, B buys
+    round 1 B quotes 44/50, F sells
+    round 2 F quotes 33/37, B buys
+    round 3 B quotes 43/49, F sells
+    round 4 F quotes 33/37, B buys
+    round 5 B quotes 43/49, F is blocked by the limit
+    round 6 F quotes 33/37, B is blocked by the limit
+    round 7 B quotes 43/49, F is blocked by the limit
+    round 8 F quotes 33/37, B is blocked by the limit
+    round 9 B quotes 43/49, F is blocked by the limit
+    V 49, F position -5, F P&L -47
+    |}]
+;;

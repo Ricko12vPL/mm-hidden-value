@@ -28,6 +28,24 @@ def pair_rows(table: tournament.Table) -> list[dict[str, object]]:
     return rows
 
 
+def ranking(table: tournament.Table) -> list[tuple[str, float]]:
+    """Descriptive, not pre-registered: each agent's mean P&L per deal,
+    averaged over the opponents it played (all of them in a round robin),
+    best first."""
+    agents = sorted({a for pair in table for a in pair})
+    means = []
+    for a in agents:
+        opponents = [b for b in agents if (a, b) in table or (b, a) in table]
+        total = sum(float(tournament.values(table, a, b).mean()) for b in opponents)
+        means.append((a, total / len(opponents)))
+    return sorted(means, key=lambda x: -x[1])
+
+
+def fmt_p(p: float) -> str:
+    """p-values below the smallest double print as a bound, not as 0."""
+    return "< 1e-300" if p == 0 else f"{p:.2g}"
+
+
 def fmt_ci(ci: object) -> str:
     if not isinstance(ci, tuple):
         return "-"
@@ -35,7 +53,10 @@ def fmt_ci(ci: object) -> str:
 
 
 def markdown(
-    source: Path, comparisons: list[stats.Comparison], pairs: list[dict[str, object]]
+    source: Path,
+    comparisons: list[stats.Comparison],
+    pairs: list[dict[str, object]],
+    ranks: list[tuple[str, float]],
 ) -> str:
     lines = [
         f"# Tournament report: `{source}`",
@@ -49,8 +70,8 @@ def markdown(
     ]
     for c in comparisons:
         lines.append(
-            f"| {c.name} | {c.n} | {c.mean:.3f} | {fmt_ci(c.ci)} | {c.p:.2g} | {c.p_holm:.2g} "
-            f"| {'yes' if c.claimed else 'no'} |"
+            f"| {c.name} | {c.n} | {c.mean:.3f} | {fmt_ci(c.ci)} | {fmt_p(c.p)} "
+            f"| {fmt_p(c.p_holm)} | {'yes' if c.claimed else 'no'} |"
         )
     lines += [
         "",
@@ -67,6 +88,16 @@ def markdown(
             f"| {r['agent']} | {r['opponent']} | {r['deals']} | {r['trades']} "
             f"| {float(str(r['mean'])):.3f} | {ci} |"
         )
+    lines += [
+        "",
+        "## Ranking (descriptive, not pre-registered)",
+        "",
+        "Mean P&L per deal averaged over all opponents. No test or CI is attached.",
+        "",
+        "| Rank | Agent | Mean over opponents |",
+        "|---|---|---|",
+    ]
+    lines += [f"| {i + 1} | {a} | {m:.3f} |" for i, (a, m) in enumerate(ranks)]
     return "\n".join(lines) + "\n"
 
 
@@ -74,13 +105,15 @@ def write(source: Path, out_dir: Path) -> list[stats.Comparison]:
     table = tournament.load(source)
     comparisons = stats.compare(tournament.hypotheses(table))
     pairs = pair_rows(table)
+    ranks = ranking(table)
     out_dir.mkdir(parents=True, exist_ok=True)
     payload = {
         "source": str(source),
         "sha256": sha256(source),
         "comparisons": [asdict(c) | {"claimed": c.claimed} for c in comparisons],
         "pairs": pairs,
+        "ranking_descriptive": ranks,
     }
     (out_dir / "report.json").write_text(json.dumps(payload, indent=2) + "\n")
-    (out_dir / "report.md").write_text(markdown(source, comparisons, pairs))
+    (out_dir / "report.md").write_text(markdown(source, comparisons, pairs, ranks))
     return comparisons
