@@ -10,6 +10,7 @@ Decisions made by the author. Claude Code drafts code and documents; the choices
 | 2026-12-30 | Create the public repo `Ricko12vPL/mm-hidden-value` now | The protocol commit should be public before any result, as in projects 1 and 2. |
 | 2026-12-30 | Freeze PROTOCOL.md as of commit `1210b9e` (sections 1-9); later changes only as dated entries in section 9 | Accepted the drafted agents, sealed set, seeds and comparisons ("zamrażam protokół") before any agent or simulation ran. |
 | 2026-12-30 | Measure OCaml test coverage with bisect_ppx | Keep the 80% coverage rule visible for the OCaml code too. |
+| 2026-12-30 | Run the final tournament now (UNSEAL=1, N = 50,000, sealed agents T1-T7), once, after commit `7f28ec5`, and write the report | Development work and the report rehearsal are done; asked for the single final run. |
 
 ## Environment
 
