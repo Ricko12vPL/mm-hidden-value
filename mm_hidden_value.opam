@@ -12,6 +12,7 @@ depends: [
   "core" {= "v0.17.2"}
   "ppx_expect" {= "v0.17.3"}
   "qcheck-core" {= "0.91"}
+  "bisect_ppx" {with-test & = "2.8.3"}
   "odoc" {with-doc}
 ]
 build: [

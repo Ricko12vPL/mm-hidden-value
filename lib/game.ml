@@ -146,10 +146,13 @@ let play (deal : Deck.deal) (agents : agent array) ~first_maker =
 ;;
 
 (* A deal played twice with seats swapped: [a] first holds hand 0 and makes
-   first, then holds hand 1 and makes second. Returns [a]'s total P&L over
-   both games; [b]'s total is its negative. *)
+   first, then holds hand 1 and [b] makes first. *)
+let play_both (deal : Deck.deal) a b =
+  play deal [| a; b |] ~first_maker:0, play deal [| b; a |] ~first_maker:0
+;;
+
+(* [a]'s total P&L over both games; [b]'s total is its negative. *)
 let play_swapped (deal : Deck.deal) a b =
-  let first = play deal [| a; b |] ~first_maker:0 in
-  let second = play deal [| b; a |] ~first_maker:0 in
+  let first, second = play_both deal a b in
   first.pnl.(0) + second.pnl.(1)
 ;;

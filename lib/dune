@@ -1,4 +1,6 @@
 (library
  (name mm_hidden_value)
  (public_name mm_hidden_value)
- (libraries core))
+ (libraries core)
+ (instrumentation
+  (backend bisect_ppx)))

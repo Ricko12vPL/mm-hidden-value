@@ -21,4 +21,5 @@
   (dune (= 3.25.0))
   (core (= v0.17.2))
   (ppx_expect (= v0.17.3))
-  (qcheck-core (= 0.91))))
+  (qcheck-core (= 0.91))
+  (bisect_ppx (and :with-test (= 2.8.3)))))

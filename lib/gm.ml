@@ -13,32 +13,13 @@ open! Core
 
 type distribution = (int * float) list (* (value, probability) *)
 
-let rec choose n k = if k = 0 then 1 else choose (n - 1) (k - 1) * n / k
-
 (* Exact distribution of V, the sum of [Deck.dealt] cards drawn without
-   replacement. Counts the ways to take c_v copies of each value v (with
-   sum of c_v equal to the number dealt); each way has
-   product of choose(copies, c_v) card subsets. *)
+   replacement from the full deck. *)
 let deal_distribution () : distribution =
-  let rec ways values ~left ~sum =
-    match values with
-    | [] -> if left = 0 then [ sum, 1 ] else []
-    | v :: rest ->
-      List.concat_map
-        (List.range 0 (Int.min Deck.copies left + 1))
-        ~f:(fun c ->
-          List.map
-            (ways rest ~left:(left - c) ~sum:(sum + (v * c)))
-            ~f:(fun (s, n) -> s, n * choose Deck.copies c))
-  in
-  let counts =
-    ways Deck.card_values ~left:Deck.dealt ~sum:0
-    |> Map.of_alist_reduce (module Int) ~f:( + )
-  in
-  let total = choose Deck.size Deck.dealt in
-  assert (Map.fold counts ~init:0 ~f:(fun ~key:_ ~data acc -> acc + data) = total);
-  Map.to_alist counts
-  |> List.map ~f:(fun (v, n) -> v, Float.of_int n /. Float.of_int total)
+  let sums = Deck.subset_sums ~counts:(Deck.counts_without [||]) ~draw:Deck.dealt in
+  let total = Deck.choose Deck.size Deck.dealt in
+  assert (List.sum (module Int) sums ~f:snd = total);
+  List.map sums ~f:(fun (v, n) -> v, Float.of_int n /. Float.of_int total)
 ;;
 
 let mean (d : distribution) =
@@ -64,9 +45,18 @@ let value_given_sell (d : distribution) ~alpha ~bid =
 ;;
 
 (* Bisection for the price x in [lo, hi] where [gap x] changes sign from
-   positive to negative. [gap lo > 0] and [gap hi < 0] are checked. *)
+   positive to negative. If the gap is exactly zero at an end, that end is
+   the answer: this happens when the posterior puts all its mass on one
+   value (e.g. after two passes in the sequential game), and the zero-profit
+   quote is then that value. *)
 let bisect ~gap ~lo ~hi =
-  if Float.(gap lo <= 0. || gap hi >= 0.) then failwith "Gm.bisect: no sign change";
+  if Float.(gap lo = 0.)
+  then lo
+  else if Float.(gap hi = 0.)
+  then hi
+  else if Float.(gap lo < 0. || gap hi > 0.)
+  then failwith "Gm.bisect: no sign change"
+  else (
   let rec go lo hi n =
     if n = 0
     then (lo +. hi) /. 2.
@@ -74,7 +64,7 @@ let bisect ~gap ~lo ~hi =
       let mid = (lo +. hi) /. 2. in
       if Float.(gap mid > 0.) then go mid hi (n - 1) else go lo mid (n - 1))
   in
-  go lo hi 200
+  go lo hi 200)
 ;;
 
 let min_value (d : distribution) = Float.of_int (fst (List.hd_exn d))

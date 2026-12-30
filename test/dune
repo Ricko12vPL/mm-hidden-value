@@ -1,9 +1,9 @@
 (library
  (name expect_tests)
- (modules expect_tests)
+ (modules expect_tests agent_tests gm_sim_tests)
  (inline_tests)
  (preprocess
-  (pps ppx_expect))
+  (pps ppx_expect ppx_compare))
  (libraries mm_hidden_value core))
 
 (test
