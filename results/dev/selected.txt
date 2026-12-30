@@ -1,0 +1,4 @@
+width 6
+tau 2
+sigma_q 1
+kappa 1

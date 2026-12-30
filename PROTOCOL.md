@@ -150,3 +150,10 @@ Reinforcement learning, equilibrium of the game, more than two players, real mar
 8. **T6.** "F with center m0 + 2" is implemented with the shifted estimate used both for quoting and as taker (the agent believes V is 2 higher), so it is a biased F, not an F that only skews its quotes.
 9. **Degenerate posterior in the sequential simulation.** After two passes in a row the updating maker's posterior can put all its mass on one value (V = 44). The zero-profit ask and bid are then both that value; the solver returns it instead of failing.
 10. **Coverage.** OCaml line coverage is measured with bisect_ppx (`make coverage`); it is a code-quality figure, not a result.
+
+### 2026-12-30, after tuning, the pilot and the Glosten-Milgrom simulations; before any final-tournament deal
+
+11. **Tuning result** (`results/dev/tuning_b.csv`, `tuning_bi.csv`, selection in `results/dev/selected.txt`): B uses width 6, tau 2, sigma_q 1; BI adds kappa 1. Each chosen value lies at an edge of its pre-registered grid; the grid is not extended, and the README lists this as a limitation.
+12. **N.** Pilot (2,000 deals, seeds 500,000 to 501,999): H1 per-deal standard deviation 24.06. 1.96 x 24.06 / sqrt(20,000) = 0.333 > 0.25 and 1.96 x 24.06 / sqrt(50,000) = 0.211 <= 0.25, so **N = 50,000** final deals (seeds 1,000,000,000 to 1,000,049,999).
+13. **Sequential simulation fixes.** The first two runs of `gm-sequential` stopped with an error before writing any output: (a) the quote tree also expanded responses of probability zero (a pass when no value in the support lies between bid and ask), which divided by zero; such branches are now skipped, since they never occur; (b) at the mean of a one-point posterior the gap came out as -7e-15 instead of 0; the solver now treats |gap| <= 1e-9 at an end of the interval as zero. Neither change affects the first-trade simulation or the predicted spreads in section 3, which the tests still reproduce.
+
