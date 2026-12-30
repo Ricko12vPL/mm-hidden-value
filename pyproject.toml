@@ -1,0 +1,38 @@
+[project]
+name = "mm-analysis"
+version = "0.1.0"
+description = "Statistics and report for the mm-hidden-value tournament"
+requires-python = "==3.12.*"
+dependencies = [
+    "numpy==2.5.5",
+    "scipy==1.18.1",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["analysis/mm_analysis"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "SIM"]
+
+[tool.mypy]
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["analysis/tests"]

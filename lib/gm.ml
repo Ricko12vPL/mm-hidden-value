@@ -48,11 +48,14 @@ let value_given_sell (d : distribution) ~alpha ~bid =
    positive to negative. If the gap is exactly zero at an end, that end is
    the answer: this happens when the posterior puts all its mass on one
    value (e.g. after two passes in the sequential game), and the zero-profit
-   quote is then that value. *)
+   quote is then that value. "Exactly zero" allows for rounding: the gap
+   at the mean of a one-point posterior can come out as -7e-15. *)
+let zero_tolerance = 1e-9
+
 let bisect ~gap ~lo ~hi =
-  if Float.(gap lo = 0.)
+  if Float.(abs (gap lo) <= zero_tolerance)
   then lo
-  else if Float.(gap hi = 0.)
+  else if Float.(abs (gap hi) <= zero_tolerance)
   then hi
   else if Float.(gap lo < 0. || gap hi > 0.)
   then failwith "Gm.bisect: no sign change"

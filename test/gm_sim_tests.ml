@@ -83,3 +83,23 @@ let%expect_test "sequential game: round 0 is the same for both makers" =
   printf "%b\n" same;
   [%expect {| true |}]
 ;;
+
+(* V is 43 or 45 and the quotes are 43.5 / 44.5: an informed trader never
+   passes and a noise trader never passes, so a pass has probability zero
+   and gets no posterior. A buy is possible. *)
+let%expect_test "update: an impossible response has no posterior" =
+  let d = [ 43, 0.5; 45, 0.5 ] in
+  let show r =
+    match Gm_sim.update d ~alpha:0.3 ~ask:44.5 ~bid:43.5 r with
+    | None -> print_endline "none"
+    | Some post ->
+      List.iter post ~f:(fun (v, p) -> printf "%d:%.4f " v p);
+      print_endline ""
+  in
+  show Gm_sim.Pass;
+  show Buy;
+  [%expect {|
+    none
+    43:0.3500 45:0.6500
+    |}]
+;;

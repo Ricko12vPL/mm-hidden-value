@@ -73,10 +73,14 @@ let likelihood ~alpha ~ask ~bid response value =
   (if informed then alpha else 0.) +. noise
 ;;
 
-let update (d : Gm.distribution) ~alpha ~ask ~bid response : Gm.distribution =
+(* Posterior after [response]; None if the response has probability zero
+   under [d] (e.g. a pass when no value in the support lies between bid and
+   ask). Such a history never occurs, so it gets no quotes. Values whose
+   probability drops to zero are kept with probability zero. *)
+let update (d : Gm.distribution) ~alpha ~ask ~bid response : Gm.distribution option =
   let w = List.map d ~f:(fun (v, p) -> v, p *. likelihood ~alpha ~ask ~bid response v) in
   let z = List.sum (module Float) w ~f:snd in
-  List.map w ~f:(fun (v, p) -> v, p /. z)
+  if Float.(z = 0.) then None else Some (List.map w ~f:(fun (v, p) -> v, p /. z))
 ;;
 
 (* Zero-profit quotes for every history of responses up to [rounds - 1]
@@ -90,7 +94,8 @@ let quote_tree ~alpha ~rounds =
     if depth + 1 < rounds
     then
       List.iter [ Buy; Sell; Pass ] ~f:(fun r ->
-        fill (r :: history) (update d ~alpha ~ask ~bid r) (depth + 1))
+        Option.iter (update d ~alpha ~ask ~bid r) ~f:(fun next ->
+          fill (r :: history) next (depth + 1)))
   in
   fill [] (Gm.deal_distribution ()) 0;
   table
