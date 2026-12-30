@@ -1,0 +1,12 @@
+_opam/
+_build/
+*.install
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.DS_Store
+runs/

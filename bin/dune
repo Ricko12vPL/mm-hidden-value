@@ -1,0 +1,3 @@
+(executable
+ (name main)
+ (libraries mm_hidden_value core))
